@@ -1,0 +1,317 @@
+{
+    "info": {
+      "_postman_id": "b2d2c3f0-aaaa-bbbb-cccc-123456789000",
+      "name": "Restaurante API (Django + Postgres + JWT + Mongo)",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+      { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+      { "key": "accessToken", "value": "" },
+      { "key": "refreshToken", "value": "" },
+      { "key": "menusId", "value": "" },
+      { "key": "orderEventsId", "value": "" }
+    ],
+    "item": [
+      {
+        "name": "Auth",
+        "item": [
+          {
+            "name": "Register (Public) - POST /api/auth/register/",
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": { "raw": "{{baseUrl}}/api/auth/register/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register", ""] },
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"username\": \"user1\",\n  \"email\": \"user1@mail.com\",\n  \"password\": \"123456\"\n}"
+              }
+            }
+          },
+          {
+              "name": "Login (JWT) - POST /api/auth/login/ (save tokens)",
+              "event": [
+                  {
+                  "listen": "test",
+                  "script": {
+                      "type": "text/javascript",
+                      "exec": [
+                      "let jsonData = {};",
+                      "try { jsonData = pm.response.json(); } catch (e) {}",
+                      "",
+                      "if (jsonData.access) {",
+                      "  pm.collectionVariables.set('accessToken', jsonData.access);",
+                      "  pm.environment.set('accessToken', jsonData.access);",
+                      "}",
+                      "",
+                      "if (jsonData.refresh) {",
+                      "  pm.collectionVariables.set('refreshToken', jsonData.refresh);",
+                      "  pm.environment.set('refreshToken', jsonData.refresh);",
+                      "}",
+                      "",
+                      "pm.test('Token access recibido', function () {",
+                      "  pm.expect(jsonData.access).to.be.a('string');",
+                      "});"
+                      ]
+                  }
+                  }
+              ],
+              "request": {
+                  "method": "POST",
+                  "header": [
+                  { "key": "Content-Type", "value": "application/json" }
+                  ],
+                  "url": { "raw": "{{baseUrl}}/api/auth/login/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login", ""] },
+                  "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}"
+                  }
+              }
+          },
+          {
+            "name": "Refresh (JWT) - POST /api/auth/refresh/ (save access)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "let jsonData = {};",
+                    "try { jsonData = pm.response.json(); } catch (e) {}",
+                    "if (jsonData.access) pm.collectionVariables.set('accessToken', jsonData.access);",
+                    "pm.test('Token access refrescado', function () { pm.expect(jsonData.access).to.be.a('string'); });"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "url": { "raw": "{{baseUrl}}/api/auth/refresh/", "host": ["{{baseUrl}}"], "path": ["api", "auth", "refresh", ""] },
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"refresh\": \"{{refreshToken}}\"\n}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postgres - tables",
+        "item": [
+          {
+            "name": "List tables (Admin token) - GET /api/tables/",
+            "request": {
+              "method": "GET",
+              "header": [
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": { "raw": "{{baseUrl}}/api/tables/", "host": ["{{baseUrl}}"], "path": ["api", "tables", ""] }
+            }
+          },
+          {
+            "name": "Create table (Admin) - POST /api/tables/",
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": { "raw": "{{baseUrl}}/api/tables/", "host": ["{{baseUrl}}"], "path": ["api", "tables", ""] },
+              "body": { "mode": "raw", "raw": "{\n  \"name\": \"Mesa 1\",\n  \"capacity\": 20,\n    \"is_avalible\": true\n}" }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Postgres - orders",
+        "item": [
+          {
+            "name": "List orders (Public) - GET /api/orders/",
+            "request": {
+              "method": "GET",
+              "url": { "raw": "{{baseUrl}}/api/orders/", "host": ["{{baseUrl}}"], "path": ["api", "orders", ""] }
+            }
+          },
+          {
+            "name": "Create order (Admin) - POST /api/orders/",
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": { "raw": "{{baseUrl}}/api/orders/", "host": ["{{baseUrl}}"], "path": ["api", "orders", ""] },
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"table\": 1,\n  \"items_summary\": \"Hamburguesa x2\",\n  \"total\": 50.25,\n  \"status\": \"IN_PROGRESS\"\n}"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mongo - menus",
+        "item": [
+          {
+            "name": "List menus (Auth) - GET /api/menus/",
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": { "raw": "{{baseUrl}}/api/menus/", "host": ["{{baseUrl}}"], "path": ["api", "menus", ""] }
+            }
+          },
+          {
+            "name": "Create menu (Auth) - POST /api/menus/ (save menusId)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "let jsonData = {};",
+                    "try { jsonData = pm.response.json(); } catch (e) {}",
+                    "if (jsonData.id) pm.collectionVariables.set('menusId', jsonData.id);",
+                    "pm.test('Se creó menu', function () { pm.expect(jsonData.id).to.be.a('string'); });"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": { "raw": "{{baseUrl}}/api/menus/", "host": ["{{baseUrl}}"], "path": ["api", "menus", ""] },
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"name\": \"Hamburguesa\",\n  \"category\": \"Comida Rapida\",\n  \"price\": 7.50,\n  \"is_available\": true\n}"
+              }
+            }
+          },
+          {
+            "name": "Get menu by id (Auth) - GET /api/menus/:id",
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": {
+                "raw": "{{baseUrl}}/api/menus/{{menusId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "menus", "{{menusId}}", ""]
+              }
+            }
+          },
+          {
+            "name": "Patch menu (Auth) - PATCH /api/menus/:id",
+            "request": {
+              "method": "PATCH",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": {
+                "raw": "{{baseUrl}}/api/menus/{{menusId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "menus", "{{menusId}}", ""]
+              },
+              "body": { "mode": "raw", "raw": "{\n  \"is_available\": false\n}" }
+            }
+          },
+          {
+            "name": "Delete menu (Auth) - DELETE /api/menus/:id",
+            "request": {
+              "method": "DELETE",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": {
+                "raw": "{{baseUrl}}/api/menus/{{menusId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "menus", "{{menusId}}", ""]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Mongo - order events",
+        "item": [
+          {
+            "name": "List order events (Auth) - GET /api/order-events/",
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": { "raw": "{{baseUrl}}/api/order-events/", "host": ["{{baseUrl}}"], "path": ["api", "order-events", ""] }
+            }
+          },
+          {
+            "name": "Create order event (Auth) - POST /api/order-events/ (save orderEventsId)",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "let jsonData = {};",
+                    "try { jsonData = pm.response.json(); } catch (e) {}",
+                    "if (jsonData.id) pm.collectionVariables.set('orderEventsId', jsonData.id);",
+                    "pm.test('Se creó order event', function () { pm.expect(jsonData.id).to.be.a('string'); });"
+                  ]
+                }
+              }
+            ],
+            "request": {
+              "method": "POST",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": { "raw": "{{baseUrl}}/api/order-events/", "host": ["{{baseUrl}}"], "path": ["api", "order-events", ""] },
+              "body": {
+                "mode": "raw",
+                "raw": "{\n  \"_id\": 1,\n  \"order_id\": \"{{menusId}}\",\n  \"created_at\": \"2026-02-04\",\n  \"event_type\": \"Sent to kitchen\",\n  \"source\": \"System\",\n  \"note\": \"In progress\"\n}"
+              }
+            }
+          },
+          {
+            "name": "Get order event by id (Auth) - GET /api/order-events/:id",
+            "request": {
+              "method": "GET",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": {
+                "raw": "{{baseUrl}}/api/order-events/{{orderEventsId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "order-events", "{{orderEventsId}}", ""]
+              }
+            }
+          },
+          {
+            "name": "Patch order event (Auth) - PATCH /api/order-events/:id",
+            "request": {
+              "method": "PATCH",
+              "header": [
+                { "key": "Content-Type", "value": "application/json" },
+                { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+              ],
+              "url": {
+                "raw": "{{baseUrl}}/api/order-events/{{orderEventsId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "order-events", "{{orderEventsId}}", ""]
+              },
+              "body": { "mode": "raw", "raw": "{\n  \"note\": \"Update\"\n}" }
+            }
+          },
+          {
+            "name": "Delete order event (Auth) - DELETE /api/order-events/:id",
+            "request": {
+              "method": "DELETE",
+              "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+              "url": {
+                "raw": "{{baseUrl}}/api/order-events/{{orderEventsId}}/",
+                "host": ["{{baseUrl}}"],
+                "path": ["api", "order-events", "{{orderEventsId}}", ""]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
